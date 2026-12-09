@@ -1,513 +1,166 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
-  <head>
-    <script id="hatch-space-target">
-      (() => {
-        const params = new URLSearchParams(location.hash.slice(1));
-        const root = document.documentElement;
-        if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
-        const widget = params.get("hatch_view") === "widget";
-        root.dataset.hatchView = widget ? "widget" : "app";
-        if (widget) {
-          root.dataset.hatchWidget = params.get("hatch_widget") || "default";
-          root.dataset.hatchInstance = params.get("hatch_instance") || "";
-          const sizes = ["small", "medium", "large", "watch", "watch_round"];
-          root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
-          const style = document.createElement("style");
-          style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
-          document.head.prepend(style);
-        }
-      })();
-    </script>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e8eff7" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a1424" />
-    <link rel="icon" href="data:," />
-    <title>آب‌وهوای تهران</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
-    <style>
-      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
-      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>داشبورد آب‌وهوا — خیابان جامی، تهران</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--warm:#fbbf24;--cold:#60a5fa;--danger:#f87171;--ok:#4ade80;--warn:#facc15}
+  body{font-family:Tahoma,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);padding:20px;line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:22px} .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  button{background:var(--accent);color:#082f49;border:0;border-radius:999px;padding:9px 18px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:transform .18s ease-out,opacity .18s ease-out}
+  button:hover{opacity:.9} button:active{transform:scale(.97)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .card{background:var(--card);border-radius:16px;padding:16px}
+  .card h2{font-size:14px;color:var(--muted);margin-bottom:10px}
+  .big{font-size:44px;font-weight:800;line-height:1.1}
+  .big small{font-size:18px;color:var(--muted)}
+  .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #334155;font-size:14px}
+  .row:last-child{border-bottom:0}
+  .row b{font-variant-numeric:tabular-nums}
+  .alert{background:#451a1a;border:1px solid #7f1d1d;border-radius:16px;padding:14px 16px;margin:14px 0;font-size:14px}
+  .alert b{color:#fca5a5}
+  .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
+  .day{background:var(--card);border-radius:14px;padding:12px;text-align:center}
+  .day .d{font-size:13px;color:var(--muted)} .day .t{font-size:19px;font-weight:800;margin:6px 0 2px}
+  .day .n{font-size:13px;color:var(--muted)}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:12px}
+  .bar{flex:1;background:linear-gradient(180deg,var(--accent),#0369a1);border-radius:6px 6px 0 0;min-height:6px;position:relative}
+  .bar span{position:absolute;top:-20px;right:50%;transform:translateX(50%);font-size:10px;color:var(--muted);white-space:nowrap}
+  .hours{display:flex;gap:4px;font-size:10px;color:var(--muted);margin-top:6px}
+  .hours span{flex:1;text-align:center}
+  .aqi{font-size:36px;font-weight:800;color:var(--warn)}
+  .foot{color:var(--muted);font-size:12px;margin-top:18px;text-align:center}
+  .err{color:var(--danger);font-size:13px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🌤️ آب‌وهوای خیابان جامی</h1>
+      <div class="sub">محله شیخ هادی، ناحیه ۱، منطقه ۱۱ تهران — کد پستی 11389-47558<br>
+      مختصات: 35.69 ، 51.41 — ارتفاع ۱۱۶۱ متر — داده‌ها از Open-Meteo (بدون کلید)</div>
+    </div>
+    <button id="refreshBtn" type="button">↻ به‌روزرسانی</button>
+  </header>
 
-      :root {
-        color-scheme: light dark;
-        --bg: #e8eff7;
-        --bg-grad-1: #dbe9f7;
-        --bg-grad-2: #eef4ea;
-        --surface: #ffffff;
-        --surface-2: #f2f6fb;
-        --ink: #12233c;
-        --ink-2: #4c6076;
-        --ink-3: #7d90a5;
-        --line: #d3dfea;
-        --accent: #0b76d1;
-        --accent-soft: #dceefc;
-        --sun: #e8930c;
-        --cold: #2563eb;
-        --warm: #dc2626;
-        --green: #16a34a;
-        --amber: #d97706;
-        --amber-ink: #92400e;
-        --red: #dc2626;
-        --green-soft: #e2f4e7;
-        --amber-soft: #fdf0dc;
-        --red-soft: #fbe3e3;
-        --shadow: 0 10px 30px rgb(18 51 92 / 0.08);
-        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0a1424;
-          --bg-grad-1: #0d1d38;
-          --bg-grad-2: #0a1a1c;
-          --surface: #122036;
-          --surface-2: #0e1a2e;
-          --ink: #e8f0f9;
-          --ink-2: #a9bccd;
-          --ink-3: #71869c;
-          --line: #22354f;
-          --accent: #4db2ff;
-          --accent-soft: #14304d;
-          --sun: #f5a623;
-          --cold: #6aa6ff;
-          --warm: #ff7a6b;
-          --green: #4ade80;
-          --amber: #fbbf24;
-          --amber-ink: #fcd34d;
-          --red: #f87171;
-          --green-soft: #123324;
-          --amber-soft: #3a2a10;
-          --red-soft: #3d1a1a;
-          --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-        }
-      }
+  <div class="alert">❄️ <b>هشدار یخ‌زدگی امشب:</b> دمای سطح خاک ساعت ۵ صبح به <b>−۱٫۸ درجه</b> می‌رسد. اگر گیاهی بیرون داری که به سرما حساس است، امشب مراقبش باش.</div>
 
-      * { box-sizing: border-box; }
-      html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
-      body {
-        margin: 0;
-        font-family: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-        background: linear-gradient(160deg, var(--bg-grad-1), var(--bg) 45%, var(--bg-grad-2));
-        background-attachment: fixed;
-        color: var(--ink);
-        line-height: 1.7;
-      }
-      .num { font-variant-numeric: tabular-nums; }
+  <section class="card">
+    <h2>وضعیت فعلی <span id="updated" style="float:left;font-size:12px"></span></h2>
+    <div class="big"><span id="temp">۲٫۱</span><small>°C</small> <span id="cond" style="font-size:18px;color:var(--muted)">آسمان صاف</span></div>
+    <div style="color:var(--muted);font-size:14px">حس واقعی: <b id="feels" style="color:var(--text)">−۳٫۱°</b> &nbsp;·&nbsp; طلوع فردا <b id="sunrise" style="color:var(--text)">۰۷:۰۲</b> &nbsp;·&nbsp; غروب <b id="sunset" style="color:var(--text)">۱۶:۵۱</b></div>
+    <div class="grid" style="margin-bottom:0">
+      <div><div class="sub">رطوبت</div><b id="hum">۲۷٪</b></div>
+      <div><div class="sub">باد</div><b id="wind">۱۱٫۲ km/h</b> <span id="windDir" style="color:var(--muted);font-size:13px">جنوب‌غربی (۲۴۹°)</span></div>
+      <div><div class="sub">تندباد</div><b id="gust">۲۴٫۱ km/h</b></div>
+      <div><div class="sub">فشار سطح دریا</div><b id="press">۱۰۱۳٫۸ hPa</b></div>
+      <div><div class="sub">دید افقی</div><b id="vis">۳۵ km</b></div>
+    </div>
+    <div id="err" class="err"></div>
+  </section>
 
-      .app { max-width: 1060px; margin: 0 auto; padding: 20px 16px 40px; }
-      @media (min-width: 720px) { .app { padding: 32px 24px 56px; } }
+  <section class="card" style="margin-top:12px">
+    <h2>۲۴ ساعت آینده — دما (°C)</h2>
+    <div class="bars" id="bars"></div>
+    <div class="hours" id="hours"></div>
+  </section>
 
-      /* ---------- header ---------- */
-      .loc-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 20px; margin-bottom: 18px; }
-      .loc-head h1 { font-size: 1.45rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
-      .loc-head .sub { color: var(--ink-2); font-size: 0.92rem; margin-top: 2px; }
-      .snapshot { color: var(--ink-3); font-size: 0.82rem; text-align: left; }
-      .snapshot b { color: var(--ink-2); font-weight: 500; }
+  <section style="margin-top:12px">
+    <h2 style="font-size:14px;color:var(--muted);margin-bottom:4px">پیش‌بینی ۷ روزه</h2>
+    <div class="days" id="days"></div>
+  </section>
 
-      /* ---------- hero ---------- */
-      .hero {
-        position: relative; overflow: hidden;
-        background: linear-gradient(200deg, #123a6b, #0d2447 60%, #0a1a33);
-        color: #eef5ff; border-radius: 24px; padding: 26px 22px 22px;
-        box-shadow: var(--shadow);
-      }
-      @media (prefers-color-scheme: light) {
-        .hero { background: linear-gradient(200deg, #1d5fae, #14467f 60%, #0f3560); }
-      }
-      .hero .stars { position: absolute; inset: 0; pointer-events: none; opacity: 0.8; }
-      .hero-top { position: relative; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; justify-content: space-between; }
-      .hero-temp { display: flex; align-items: center; gap: 16px; }
-      .hero-temp .big { font-size: 4.6rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
-      .hero-temp .cond { font-size: 1.25rem; font-weight: 700; }
-      .hero-temp .feels { color: #bcd4f2; font-size: 0.95rem; }
-      .hero-moon { width: 74px; height: 74px; flex: none; }
-      .hero-stats { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 22px; }
-      @media (min-width: 620px) { .hero-stats { grid-template-columns: repeat(4, 1fr); } }
-      .hstat { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; padding: 10px 14px; }
-      .hstat .k { color: #a9c6e8; font-size: 0.8rem; }
-      .hstat .v { font-size: 1.08rem; font-weight: 700; margin-top: 1px; }
-      .hstat .v small { font-size: 0.78rem; font-weight: 400; color: #a9c6e8; }
-
-      /* ---------- alerts ---------- */
-      .alerts { display: grid; gap: 10px; margin-top: 14px; }
-      @media (min-width: 720px) { .alerts { grid-template-columns: 1fr 1fr; } }
-      .alert { display: flex; gap: 12px; align-items: flex-start; border-radius: 18px; padding: 14px 16px; font-size: 0.94rem; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
-      .alert .ic { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; }
-      .alert.frost .ic { background: var(--accent-soft); color: var(--accent); }
-      .alert.wind .ic { background: var(--amber-soft); color: var(--amber); }
-      .alert b { font-weight: 700; }
-      .alert p { margin: 0; color: var(--ink-2); }
-      .alert p b { color: var(--ink); }
-
-      /* ---------- sections ---------- */
-      section.block { margin-top: 26px; }
-      .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-      .block-head h2 { font-size: 1.18rem; font-weight: 800; margin: 0; }
-      .block-head .hint { color: var(--ink-3); font-size: 0.83rem; }
-      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; }
-
-      /* hourly chart */
-      .chart-wrap { direction: ltr; }
-      .chart-wrap svg { width: 100%; height: auto; display: block; }
-      .hour-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-      @media (min-width: 720px) { .hour-strip { grid-template-columns: repeat(8, 1fr); } }
-      .hour-cell { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px; text-align: center; }
-      .hour-cell .h { color: var(--ink-3); font-size: 0.78rem; }
-      .hour-cell .t { font-weight: 800; font-size: 1.02rem; }
-      .hour-cell .w { color: var(--ink-2); font-size: 0.76rem; }
-
-      /* daily */
-      .day-row { display: grid; grid-template-columns: 86px 30px 1fr auto; align-items: center; gap: 10px; padding: 11px 4px; border-bottom: 1px solid var(--line); }
-      .day-row:last-child { border-bottom: none; }
-      .day-row .dname { font-weight: 700; font-size: 0.96rem; }
-      .day-row .dname small { display: block; font-weight: 400; color: var(--ink-3); font-size: 0.78rem; }
-      .day-row .dcond { color: var(--ink-2); font-size: 0.88rem; }
-      .day-row .dcond small { display: block; color: var(--ink-3); font-size: 0.76rem; }
-      .range { display: flex; align-items: center; gap: 8px; direction: ltr; }
-      .range .lo, .range .hi { font-weight: 700; font-size: 0.95rem; min-width: 34px; text-align: center; }
-      .range .lo { color: var(--cold); } .range .hi { color: var(--warm); }
-      .range .track { position: relative; width: 92px; height: 7px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
-      @media (max-width: 520px) { .range .track { width: 52px; } .day-row { grid-template-columns: 74px 26px 1fr auto; gap: 7px; } }
-      .range .fill { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #f59e0b); }
-      .day-ic { width: 28px; height: 28px; color: var(--sun); }
-      .day-ic.cloud { color: var(--ink-3); }
-
-      /* two-col grids */
-      .grid2 { display: grid; gap: 14px; }
-      @media (min-width: 820px) { .grid2 { grid-template-columns: 1fr 1fr; } }
-      .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-      .stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
-      .stat .k { color: var(--ink-2); font-size: 0.82rem; display: flex; align-items: center; gap: 6px; }
-      .stat .v { font-size: 1.3rem; font-weight: 800; margin-top: 2px; }
-      .stat .v small { font-size: 0.8rem; font-weight: 400; color: var(--ink-2); }
-      .stat .note { color: var(--ink-3); font-size: 0.8rem; }
-      .sun-arc { direction: ltr; margin-top: 6px; }
-      .sun-times { display: flex; justify-content: space-between; margin-top: 2px; font-size: 0.9rem; }
-      .sun-times b { font-weight: 700; }
-      .sun-times span { color: var(--ink-2); }
-
-      /* AQI */
-      .aqi-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-      .aqi-num { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--amber); }
-      .aqi-pill { display: inline-block; background: var(--amber-soft); color: var(--amber-ink); font-weight: 700; border-radius: 99px; padding: 2px 14px; font-size: 0.9rem; }
-      .aqi-scale { direction: ltr; margin-top: 16px; }
-      .aqi-track { position: relative; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #22c55e 0 16.6%, #eab308 16.6% 33.3%, #f97316 33.3% 50%, #ef4444 50% 66.6%, #a855f7 66.6% 83.3%, #7f1d1d 83.3% 100%); }
-      .aqi-marker { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 3px solid var(--amber); transform: translate(-50%, -50%); box-shadow: var(--shadow); }
-      .aqi-scale-labels { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 0.72rem; margin-top: 6px; direction: rtl; }
-      .aqi-hours { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-      .aqi-chip { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px 10px; font-size: 0.8rem; color: var(--ink-2); }
-      .aqi-chip b { color: var(--ink); }
-
-      footer { margin-top: 30px; color: var(--ink-3); font-size: 0.82rem; text-align: center; line-height: 1.9; }
-      footer a { color: var(--accent); text-decoration: none; }
-
-      .rise { animation: rise 260ms var(--ease-out) both; }
-      .rise:nth-child(2) { animation-delay: 40ms; } .rise:nth-child(3) { animation-delay: 80ms; }
-      @keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
-      @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
-
-      /* ---------- widget ---------- */
-      .widget { display: none; }
-      html[data-hatch-view="widget"] .app { display: none; }
-      html[data-hatch-view="widget"] .widget {
-        display: flex; flex-direction: column; justify-content: center;
-        min-height: 100dvh; padding: 16px 12px 12px; color: var(--ink);
-        font-family: "Vazirmatn", system-ui, sans-serif;
-      }
-      .widget .w-loc { font-size: 12px; line-height: 16px; color: var(--ink-2); font-weight: 500; }
-      .widget .w-temp { font-size: 48px; line-height: 52px; font-weight: 500; letter-spacing: -0.01em; }
-      .widget .w-cond { font-size: 16px; line-height: 22px; font-weight: 500; }
-      .widget .w-line { font-size: 13px; line-height: 18px; color: var(--ink-2); }
-      .widget .w-aqi { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; background: var(--amber-soft); color: var(--amber-ink); font-weight: 700; font-size: 12px; line-height: 16px; border-radius: 99px; padding: 3px 10px; align-self: flex-start; }
-      .widget .w-extra, .widget .w-days { display: none; }
-      html[data-hatch-size="small"] .widget, html[data-hatch-size="watch"] .widget, html[data-hatch-size="watch_round"] .widget { padding-top: 8px; }
-      html[data-hatch-size="small"] .widget .w-temp, html[data-hatch-size="watch"] .widget .w-temp, html[data-hatch-size="watch_round"] .widget .w-temp { font-size: 40px; line-height: 44px; }
-      html[data-hatch-size="small"] .widget .w-line, html[data-hatch-size="watch"] .widget .w-line, html[data-hatch-size="watch_round"] .widget .w-line { display: none; }
-      html[data-hatch-size="large"] .widget .w-extra { display: block; }
-      html[data-hatch-size="medium"] .widget { padding-top: 8px; }
-      .widget .w-frost { display: none; }
-      html[data-hatch-size="large"] .widget .w-frost { display: block; }
-      html[data-hatch-size="large"] .widget .w-days { display: block; margin-top: 10px; }
-      .widget .w-days .row { display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; padding: 5px 0; border-top: 1px solid var(--line); }
-      .widget .w-days .row span { color: var(--ink-2); }
-      html[data-hatch-target="tv"] .app { max-width: 1400px; }
-    </style>
-  </head>
-  <body>
-    <main class="app">
-      <!-- ======= header ======= -->
-      <div class="loc-head rise">
-        <div>
-          <h1>تهران — خیابان جامی، منطقه ۱۱</h1>
-          <div class="sub">محله شیخ هادی · ارتفاع <span class="num">۱٬۱۶۱</span> متر از سطح دریا · مختصات <span class="num">35.69, 51.41</span></div>
-        </div>
-        <div class="snapshot">آخرین دریافت داده: <b>چهارشنبه ۱۸ آذر ۱۴۰۵ — ساعت ۲۱:۰۰</b><br />منبع: Open-Meteo</div>
-        <button id="dlBtn" type="button" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border:none;border-radius:14px;padding:9px 18px;font-family:inherit;font-size:.92rem;font-weight:700;cursor:pointer;min-height:40px;touch-action:manipulation;transition:transform 140ms var(--ease-out)">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
-          دانلود فایل HTML
-        </button>
-      </div>
-
-      <!-- ======= hero: current ======= -->
-      <div class="hero rise">
-        <svg class="stars" width="100%" height="100%" aria-hidden="true">
-          <g fill="#ffffff">
-            <circle cx="12%" cy="18%" r="1.4" opacity=".9"/><circle cx="26%" cy="38%" r="1" opacity=".5"/>
-            <circle cx="44%" cy="12%" r="1.2" opacity=".7"/><circle cx="58%" cy="30%" r="1" opacity=".45"/>
-            <circle cx="71%" cy="14%" r="1.5" opacity=".85"/><circle cx="84%" cy="36%" r="1" opacity=".5"/>
-            <circle cx="92%" cy="16%" r="1.3" opacity=".7"/><circle cx="36%" cy="24%" r="1" opacity=".4"/>
-            <circle cx="64%" cy="46%" r="1" opacity=".35"/><circle cx="8%" cy="48%" r="1" opacity=".4"/>
-          </g>
-        </svg>
-        <div class="hero-top">
-          <div class="hero-temp">
-            <svg class="hero-moon" viewBox="0 0 48 48" aria-hidden="true"><path d="M32.5 5.5A19 19 0 1 0 42.5 31 15.2 15.2 0 0 1 32.5 5.5Z" fill="#f7d774"/><circle cx="30" cy="14" r="2.2" fill="#eec95c"/><circle cx="24" cy="24" r="1.5" fill="#eec95c"/></svg>
-            <div>
-              <div class="big num">۲٫۱°</div>
-              <div class="cond">آسمان صاف — شب</div>
-              <div class="feels">حس واقعی: <span class="num">‎−۳٫۱°</span> · سرد و خشک</div>
-            </div>
-          </div>
-          <div style="text-align:left;color:#bcd4f2;font-size:.9rem">
-            امروز: بیشینه <b class="num" style="color:#fff">۸٫۶°</b> · کمینه <b class="num" style="color:#fff">۰٫۶°</b><br />
-            بارش امروز: <span class="num">۳٫۱</span> میلی‌متر (صبح، پایان‌یافته)
-          </div>
-        </div>
-        <div class="hero-stats">
-          <div class="hstat"><div class="k">باد</div><div class="v num">۱۱٫۲ <small>km/h · جنوب‌غربی (۲۴۹°)</small></div></div>
-          <div class="hstat"><div class="k">تندباد</div><div class="v num">۲۴٫۱ <small>km/h</small></div></div>
-          <div class="hstat"><div class="k">رطوبت نسبی</div><div class="v num">۲۷٪</div></div>
-          <div class="hstat"><div class="k">پوشش ابر</div><div class="v num">۰٪</div></div>
-          <div class="hstat"><div class="k">فشار سطح دریا</div><div class="v num">۱٬۰۱۳٫۸ <small>hPa</small></div></div>
-          <div class="hstat"><div class="k">فشار سطح زمین</div><div class="v num">۸۷۹٫۵ <small>hPa</small></div></div>
-          <div class="hstat"><div class="k">بارش لحظه‌ای</div><div class="v num">۰ <small>mm</small></div></div>
-          <div class="hstat"><div class="k">شاخص UV فردا</div><div class="v num">۳٫۵ <small>متوسط</small></div></div>
-        </div>
-      </div>
-
-      <!-- ======= alerts ======= -->
-      <div class="alerts rise">
-        <div class="alert frost">
-          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2.5 3M12 2l2.5 3M12 22l-2.5-3M12 22l2.5-3"/></svg></div>
-          <p><b>هشدار یخ‌زدگی امشب:</b> دمای سطح خاک تا ساعت ۷ صبح به <b class="num">‎−۲٫۲°</b> می‌رسد. اگر گیاه حساسی بیرون داری، امشب بپوشانش یا بیارش داخل.</p>
-        </div>
-        <div class="alert wind">
-          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h13a3 3 0 1 1-3 3M3 16h6a2.5 2.5 0 1 1-2.5 2.5"/></svg></div>
-          <p><b>باد شدید فردا ظهر:</b> پنجشنبه سرعت باد به <b class="num">۲۳٫۴</b> و تندبادها به <b class="num">۵۳٫۳</b> کیلومتر بر ساعت می‌رسد؛ حس واقعی دما تا <b class="num">‎−۶°</b> پایین می‌آید.</p>
-        </div>
-      </div>
-
-      <!-- ======= hourly ======= -->
-      <section class="block rise">
-        <div class="block-head"><h2>۲۴ ساعت آینده</h2><span class="hint">از ساعت ۲۱ امشب تا ۲۰ فردا</span></div>
-        <div class="card">
-          <div class="chart-wrap"><svg id="hourlyChart" viewBox="0 0 720 210" role="img" aria-label="نمودار دمای ۲۴ ساعت آینده"></svg></div>
-          <div class="hour-strip" id="hourStrip"></div>
-        </div>
-      </section>
-
-      <!-- ======= 7 day ======= -->
-      <section class="block rise">
-        <div class="block-head"><h2>پیش‌بینی ۷ روزه</h2><span class="hint">۱۸ تا ۲۴ آذر ۱۴۰۵</span></div>
-        <div class="card" id="dailyList" style="padding-top:8px;padding-bottom:8px"></div>
-      </section>
-
-      <!-- ======= sun + soil ======= -->
-      <div class="grid2">
-        <section class="block">
-          <div class="block-head"><h2>خورشید و نور</h2></div>
-          <div class="card">
-            <div class="sun-arc">
-              <svg viewBox="0 0 300 92" width="100%" aria-hidden="true">
-                <path d="M14 84 A136 74 0 0 1 286 84" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 5"/>
-                <path d="M14 84 A136 74 0 0 1 286 84" fill="none" stroke="var(--sun)" stroke-width="2.5" stroke-dasharray="428" stroke-dashoffset="428"/>
-                <circle cx="14" cy="84" r="4" fill="var(--sun)"/>
-                <text x="150" y="52" text-anchor="middle" fill="var(--ink-2)" font-size="11" font-family="Vazirmatn">طول روز: ۹ ساعت و ۴۹ دقیقه</text>
-              </svg>
-            </div>
-            <div class="sun-times" style="direction:rtl">
-              <div><span>طلوع امروز</span><br /><b class="num">۰۷:۰۲</b></div>
-              <div style="text-align:left"><span>غروب امروز</span><br /><b class="num">۱۶:۵۰</b></div>
-            </div>
-            <div class="stat-grid" style="margin-top:14px">
-              <div class="stat"><div class="k">طلوع فردا</div><div class="v num">۰۷:۰۲</div></div>
-              <div class="stat"><div class="k">غروب فردا</div><div class="v num">۱۶:۵۱</div></div>
-              <div class="stat"><div class="k">ساعت آفتابی امروز</div><div class="v num">۹ <small>ساعت</small></div></div>
-              <div class="stat"><div class="k">بیشینه UV هفته</div><div class="v num">۳٫۵</div><div class="note">متوسط — ظهرها سایه بهتر است</div></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="block">
-          <div class="block-head"><h2>خاک و گیاه</h2><span class="hint">مدل خاک Open-Meteo</span></div>
-          <div class="card">
-            <div class="stat-grid">
-              <div class="stat"><div class="k">دمای سطح خاک (الان)</div><div class="v num">۰٫۴°</div><div class="note">کمینه امشب: ‎−۲٫۲° ساعت ۷ صبح</div></div>
-              <div class="stat"><div class="k">دمای عمق ۶ سانتی‌متر</div><div class="v num">۳٫۸°</div><div class="note">کمینه امشب: ۰٫۷° ساعت ۸ صبح</div></div>
-              <div class="stat"><div class="k">رطوبت خاک ۰ تا ۱ سانتی‌متر</div><div class="v num">۳۲٫۴٪</div><div class="note">خاک خیس است — از بارش صبح امروز</div></div>
-              <div class="stat"><div class="k">رطوبت خاک ۱ تا ۳ سانتی‌متر</div><div class="v num">۳۲٫۶٪</div><div class="note">نیازی به آبیاری نیست</div></div>
-            </div>
-            <div class="chart-wrap" style="margin-top:14px"><svg id="soilChart" viewBox="0 0 720 130" role="img" aria-label="نمودار دمای خاک در ۲۴ ساعت آینده"></svg></div>
-          </div>
-        </section>
-      </div>
-
-      <!-- ======= air quality ======= -->
-      <section class="block rise">
-        <div class="block-head"><h2>کیفیت هوا</h2><span class="hint">مدل CAMS اروپا — ساعت ۲۰:۳۰ امشب</span></div>
-        <div class="card">
-          <div class="aqi-head">
-            <div>
-              <div class="aqi-num num">۸۳</div>
-              <div style="color:var(--ink-2);font-size:.85rem">شاخص کیفیت هوای آمریکا (US AQI)</div>
-            </div>
-            <div>
-              <span class="aqi-pill">متوسط</span>
-              <p style="margin:8px 0 0;color:var(--ink-2);font-size:.92rem;max-width:52ch">برای گروه‌های حساس (کودکان، سالمندان، بیماران تنفسی) فعالیت طولانی در فضای باز بهتر است محدود شود. شاخص اروپایی: <b class="num">۸۱</b></p>
-            </div>
-          </div>
-          <div class="aqi-scale">
-            <div class="aqi-track"><div class="aqi-marker" style="left:27.7%"></div></div>
-            <div class="aqi-scale-labels"><span>خوب ۰–۵۰</span><span>متوسط ۵۱–۱۰۰</span><span>ناسالم حساس ۱۰۱–۱۵۰</span><span>ناسالم ۱۵۱–۲۰۰</span><span>خطرناک +۳۰۰</span></div>
-          </div>
-          <div class="stat-grid" style="margin-top:16px">
-            <div class="stat"><div class="k">PM2.5 — ذرات ریز</div><div class="v num">۳۸٫۸ <small>µg/m³</small></div><div class="note">بالاتر از حد راهنمای WHO (۱۵)</div></div>
-            <div class="stat"><div class="k">PM10 — ذرات درشت</div><div class="v num">۵۵٫۳ <small>µg/m³</small></div></div>
-            <div class="stat"><div class="k">NO₂ — دی‌اکسید نیتروژن</div><div class="v num">۱۰۲٫۷ <small>µg/m³</small></div><div class="note">بالا — نشانه ترافیک و احتراق</div></div>
-            <div class="stat"><div class="k">SO₂ — دی‌اکسید گوگرد</div><div class="v num">۴۹٫۳ <small>µg/m³</small></div></div>
-            <div class="stat"><div class="k">CO — مونوکسید کربن</div><div class="v num">۵٬۶۴۸ <small>µg/m³</small></div></div>
-            <div class="stat"><div class="k">O₃ — ازن</div><div class="v num">۰ <small>µg/m³</small></div><div class="note">شب‌ها طبیعی است</div></div>
-          </div>
-          <div style="margin-top:14px;color:var(--ink-2);font-size:.88rem">روند AQI در ساعت‌های آینده (از ۲۱ امشب):</div>
-          <div class="aqi-hours" id="aqiHours"></div>
-        </div>
-      </section>
-
-      <footer>
-        داده‌ها از <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (مدل‌های ICON، GFS و ECMWF و مدل کیفیت هوای CAMS) در چهارشنبه ۱۸ آذر ۱۴۰۵، ساعت ۲۱:۰۰ دریافت و در این صفحه ثابت شده‌اند؛ برای داده تازه‌تر، صفحه باید دوباره ساخته شود.<br />
-        نکته فنی: مدل هواشناسی مختصات را به نزدیک‌ترین نقطه شبکه خود گرد می‌کند (35.668, 51.404) و ارتفاع آن نقطه ۱٬۱۶۱ متر است.
-      </footer>
-    </main>
-
-    <!-- ======= widget ======= -->
-    <section class="widget" aria-label="ویجت آب‌وهوای تهران">
-      <div class="w-loc">تهران · خیابان جامی</div>
-      <div class="w-temp num">۲٫۱°</div>
-      <div class="w-cond">صاف · حس واقعی ‎−۳٫۱°</div>
-      <div class="w-line num">امروز ۰٫۶° تا ۸٫۶° · باد ۱۱٫۲ km/h</div>
-      <span class="w-aqi">کیفیت هوا: ۸۳ · متوسط</span>
-      <div class="w-extra w-line" style="margin-top:8px">فردا: صاف، ‎−۲٫۲° تا ۷٫۳° · تندباد ۵۳ km/h<span class="w-frost">هشدار: یخ‌زدگی سطح خاک امشب تا ‎−۲٫۲°</span></div>
-      <div class="w-days">
-        <div class="row"><b>پنجشنبه</b><span class="num">‎−۲٫۲° / ۷٫۳° · صاف</span></div>
-        <div class="row"><b>جمعه</b><span class="num">‎−۲٫۲° / ۸٫۸° · ابری</span></div>
-        <div class="row"><b>شنبه</b><span class="num">۰٫۱° / ۱۰٫۸° · نیمه‌ابری</span></div>
-        <div class="row"><b>یکشنبه</b><span class="num">۰٫۹° / ۷٫۷° · ابری</span></div>
-      </div>
+  <div class="grid">
+    <section class="card">
+      <h2>🌱 دمای خاک</h2>
+      <div class="row"><span>سطح خاک الان</span><b id="soil0">۱٫۰°</b></div>
+      <div class="row"><span>سطح خاک، ۵ صبح</span><b style="color:var(--cold)">−۱٫۸° ❄️</b></div>
+      <div class="row"><span>عمق ۶ سانتی‌متری</span><b id="soil6">۴٫۵°</b></div>
+      <div class="row"><span>رطوبت خاک سطحی</span><b>۳۲٪ — خیس (باران صبح)</b></div>
     </section>
+    <section class="card">
+      <h2>😷 کیفیت هوا</h2>
+      <div class="aqi"><span id="aqi">۸۳</span> <small style="font-size:14px;color:var(--muted)">US AQI — متوسط</small></div>
+      <div class="row"><span>PM2.5</span><b id="pm25">۳۸٫۸ µg/m³</b></div>
+      <div class="row"><span>PM10</span><b id="pm10">۵۵٫۳ µg/m³</b></div>
+      <div class="row"><span>NO₂ (ترافیک)</span><b id="no2">۱۰۲٫۷ µg/m³ — بالا</b></div>
+      <div class="row"><span>CO / SO₂ / O₃</span><b>۵۶۴۸ / ۴۹٫۳ / ۰</b></div>
+    </section>
+  </div>
 
-    <script>
-      // download this page as a standalone .html file
-      document.getElementById("dlBtn").addEventListener("click", function () {
-        var html = "<!doctype html>\n" + document.documentElement.outerHTML;
-        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url; a.download = "tehran-weather.html";
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      });
-    </script>
-    <script>
-      // ===== baked snapshot — Open-Meteo, fetched 2026-12-09 21:00 Asia/Tehran =====
-      const HOURS = ["۲۱","۲۲","۲۳","۰۰","۰۱","۰۲","۰۳","۰۴","۰۵","۰۶","۰۷","۰۸","۰۹","۱۰","۱۱","۱۲","۱۳","۱۴","۱۵","۱۶","۱۷","۱۸","۱۹","۲۰"];
-      const TEMP  = [1.9,1.3,0.9,0.6,0.0,-1.1,-1.5,-1.7,-1.8,-1.9,-2.2,-1.5,0.5,3.3,6.5,7.2,7.2,7.0,6.5,5.5,4.4,3.5,2.6,1.7];
-      const FEELS = [-3.3,-3.3,-3.3,-3.1,-3.7,-4.8,-5.3,-5.4,-5.5,-5.7,-6.0,-5.2,-3.1,-0.6,0.7,0.4,0.1,0.1,-0.2,-1.1,-1.7,-1.8,-1.9,-2.3];
-      const HUM   = [29,33,38,41,46,58,63,64,63,63,63,61,49,35,16,14,16,17,20,21,25,29,35,41];
-      const WIND  = [11.0,8.1,5.1,2.8,3.3,4.0,4.8,4.8,4.7,4.7,5.0,4.6,2.5,3.6,14.8,21.3,23.4,22.3,21.3,20.5,18.0,12.6,7.6,4.8];
-      const VIS   = [33.1,21.1,7.4,4.9,4.8,7.8,14.3,33.1,35.6,35.6,35.6,35.6,21.9,15.2,15.5,17.8,35.6,35.6,35.6,35.5,35.5,35.5,33.1,29.3];
-      const SOIL0 = [0.4,-0.2,-0.2,-0.4,-1.0,-1.5,-1.6,-1.7,-1.8,-2.1,-2.2,-0.8,2.9,6.3,10.5,10.5,9.8,8.6,6.7,4.2,2.7,1.8,0.8,-0.2];
-      const SOIL6 = [3.8,3.3,2.9,2.5,2.2,1.9,1.7,1.6,1.4,1.2,0.9,0.7,1.4,2.7,5.0,7.0,7.9,8.1,7.7,6.8,5.6,3.9,3.9,3.1];
-      const AQI_H = [["۲۱",81],["۲۲",79],["۲۳",79],["۰۰",79],["۰۱",79],["۰۲",79],["۰۳",79],["۰۴",80],["۰۵",81],["۰۶",82],["۰۷",82],["۰۸",83]];
+  <p class="foot">نکته فنی: Open-Meteo مختصات را به نزدیک‌ترین نقطه شبکه مدل‌ها گرد می‌کند (35.6677 ، 51.4036)؛ داده‌ها مال همان نقطه است، نه دقیقاً خانه. برای به‌روزرسانی، فایل را در مرورگر باز کن و به اینترنت وصل باش — داده‌ها مستقیم از api.open-meteo.com گرفته می‌شوند.</p>
+</div>
 
-      const DAILY = [
-        { d:"چهارشنبه", date:"۱۸ آذر", code:80, lo:0.6, hi:8.6, cond:"رگبار خفیف (صبح)", extra:"بارش ۳٫۱ mm · تندباد ۳۸٫۲" },
-        { d:"پنجشنبه", date:"۱۹ آذر", code:0, lo:-2.2, hi:7.3, cond:"صاف", extra:"تندباد تا ۵۳٫۳ km/h ظهر" },
-        { d:"جمعه", date:"۲۰ آذر", code:3, lo:-2.2, hi:8.8, cond:"ابری", extra:"باد آرام · ۵٫۱ km/h" },
-        { d:"شنبه", date:"۲۱ آذر", code:2, lo:0.1, hi:10.8, cond:"نیمه‌ابری", extra:"تندباد ۱۹٫۴ km/h" },
-        { d:"یکشنبه", date:"۲۲ آذر", code:3, lo:0.9, hi:7.7, cond:"ابری", extra:"۵٫۶ ساعت آفتاب" },
-        { d:"دوشنبه", date:"۲۳ آذر", code:1, lo:1.0, hi:12.4, cond:"عمدتاً صاف", extra:"گرم‌ترین روز هفته · تندباد ۳۹٫۶" },
-        { d:"سه‌شنبه", date:"۲۴ آذر", code:2, lo:1.5, hi:11.5, cond:"نیمه‌ابری", extra:"احتمال بارش ۳۰٪" }
-      ];
-      const GMIN = -2.2, GMAX = 12.4;
-      const fa = n => (Math.round(n * 10) / 10).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
-      const faT = n => (n < 0 ? "‎−" : "") + fa(Math.abs(n)) + "°";
-
-      function icon(code, cls) {
-        const sun = '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/>';
-        const cloud = '<path d="M7 18h9.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6.6 12 3.2 3.2 0 0 0 7 18Z"/>';
-        const partly = '<circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 2.8v1.9M2.8 8.5h1.9M4.5 4.5l1.3 1.3"/><path d="M10 20h8.2a3.4 3.4 0 0 0 .6-6.7 4.6 4.6 0 0 0-8.9 1A2.8 2.8 0 0 0 10 20Z"/>';
-        const rain = '<path d="M7 15h9.5a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6.6 9 3.2 3.2 0 0 0 7 15Z"/><path d="M8.5 18l-1 2.4M13 18l-1 2.4M17.5 18l-1 2.4"/>';
-        const body = code === 0 ? sun : code === 1 ? partly : code === 2 ? partly : code === 3 ? cloud : rain;
-        return '<svg class="day-ic ' + (code >= 3 ? "cloud" : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
-      }
-
-      // daily list
-      document.getElementById("dailyList").innerHTML = DAILY.map(x => {
-        const l = ((x.lo - GMIN) / (GMAX - GMIN)) * 100, r = ((x.hi - GMIN) / (GMAX - GMIN)) * 100;
-        return '<div class="day-row"><div class="dname">' + x.d + "<small>" + x.date + '</small></div>' + icon(x.code) +
-          '<div class="dcond">' + x.cond + "<small>" + x.extra + '</small></div>' +
-          '<div class="range"><span class="lo num">' + faT(x.lo) + '</span><span class="track"><span class="fill" style="left:' + l + "%;width:" + (r - l) + '%"></span></span><span class="hi num">' + faT(x.hi) + "</span></div></div>";
-      }).join("");
-
-      // hourly strip (every 3 hours)
-      const cells = [];
-      for (let i = 0; i < 24; i += 3) {
-        cells.push('<div class="hour-cell"><div class="h num">' + HOURS[i] + ':۰۰</div><div class="t num">' + faT(TEMP[i]) +
-          '</div><div class="w">حس <span class="num">' + faT(FEELS[i]) + '</span><br />باد <span class="num">' + fa(WIND[i]) + '</span> · رطوبت <span class="num">' + fa(HUM[i]) + '٪</span><br />دید <span class="num">' + fa(VIS[i]) + '</span> km</div></div>');
-      }
-      document.getElementById("hourStrip").innerHTML = cells.join("");
-
-      // AQI chips
-      document.getElementById("aqiHours").innerHTML = AQI_H.map(([h, v]) =>
-        '<span class="aqi-chip">ساعت <b class="num">' + h + '</b> · <b class="num">' + fa(v) + "</b></span>").join("");
-
-      // generic line chart
-      function lineChart(svg, series, colors, labels, minLabel, maxLabel) {
-        const W = 720, H = parseInt(svg.getAttribute("viewBox").split(" ")[3], 10);
-        const padL = 14, padR = 14, padT = 26, padB = 24;
-        const all = series.flat();
-        let mn = Math.min(...all), mx = Math.max(...all);
-        const pad = (mx - mn) * 0.15 + 0.4; mn -= pad; mx += pad;
-        const X = i => padL + (i / (series[0].length - 1)) * (W - padL - padR);
-        const Y = v => padT + (1 - (v - mn) / (mx - mn)) * (H - padT - padB);
-        const cs = getComputedStyle(document.documentElement);
-        let s = "";
-        // zero line
-        if (mn < 0 && mx > 0) s += '<line x1="' + padL + '" y1="' + Y(0) + '" x2="' + (W - padR) + '" y2="' + Y(0) + '" stroke="' + cs.getPropertyValue("--line") + '" stroke-width="1" stroke-dasharray="3 4"/>';
-        series.forEach((arr, si) => {
-          const pts = arr.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
-          s += '<polyline points="' + pts + '" fill="none" stroke="' + colors[si] + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
-        });
-        // min / max dots on first series
-        const a0 = series[0];
-        const iMin = a0.indexOf(Math.min(...a0)), iMax = a0.indexOf(Math.max(...a0));
-        s += '<circle cx="' + X(iMin) + '" cy="' + Y(a0[iMin]) + '" r="4" fill="' + colors[0] + '"/>';
-        s += '<circle cx="' + X(iMax) + '" cy="' + Y(a0[iMax]) + '" r="4" fill="' + colors[0] + '"/>';
-        s += '<text x="' + X(iMin) + '" y="' + (Y(a0[iMin]) - 9) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + colors[0] + '" font-family="Vazirmatn">' + minLabel + "</text>";
-        s += '<text x="' + X(iMax) + '" y="' + (Y(a0[iMax]) - 9) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + colors[0] + '" font-family="Vazirmatn">' + maxLabel + "</text>";
-        // x labels every 3h
-        for (let i = 0; i < a0.length; i += 3) {
-          s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11.5" fill="' + cs.getPropertyValue("--ink-3") + '" font-family="Vazirmatn">' + labels[i] + "</text>";
-        }
-        svg.innerHTML = s;
-      }
-      const csA = getComputedStyle(document.documentElement);
-      lineChart(document.getElementById("hourlyChart"), [TEMP], [csA.getPropertyValue("--accent").trim() || "#0b76d1"], HOURS, "‎−۲٫۲° · ۰۷ صبح", "۷٫۲° · ظهر");
-      lineChart(document.getElementById("soilChart"), [SOIL0, SOIL6], ["#b45309", "#16a34a"], HOURS, "سطح: ‎−۲٫۲°", "سطح: ۱۰٫۵°");
-    </script>
-  </body>
+<script>
+const LAT=35.69, LON=51.41;
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const fa1=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1});
+const WD={0:'آسمان صاف',1:'عمدتاً صاف',2:'نیمه‌ابری',3:'ابری',45:'مه',48:'مه یخ‌زده',51:'نم‌نم باران',61:'باران خفیف',71:'برف خفیف',95:'رعدوبرق'};
+const DAYS=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+const FALLBACK_DAYS=[
+ {d:'امروز ۱۸ آذر',max:8.6,min:0.6,c:'صاف'},
+ {d:'فردا ۱۹ آذر',max:7.3,min:-2.2,c:'صاف · تندباد تا ۵۳'},
+ {d:'جمعه ۲۰ آذر',max:8.8,min:-2.2,c:'ابری'},
+ {d:'شنبه ۲۱ آذر',max:10.8,min:0.1,c:'نیمه‌ابری'},
+ {d:'یکشنبه ۲۲ آذر',max:7.7,min:0.9,c:'ابری'},
+ {d:'دوشنبه ۲۳ آذر',max:12.4,min:1.0,c:'عمدتاً صاف'},
+ {d:'سه‌شنبه ۲۴ آذر',max:11.5,min:1.5,c:'نیمه‌ابری'}];
+function renderDays(list){
+  document.getElementById('days').innerHTML=list.map(x=>
+    `<div class="day"><div class="d">${x.d}</div><div class="t">${fa1(x.max)}° / ${fa1(x.min)}°</div><div class="n">${x.c}</div></div>`).join('');
+}
+renderDays(FALLBACK_DAYS);
+async function load(){
+  document.getElementById('err').textContent='';
+  try{
+    const w=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,surface_pressure,pressure_msl&hourly=temperature_2m,relative_humidity_2m,visibility,soil_temperature_0cm,soil_temperature_6cm&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=Asia%2FTehran&forecast_days=7`)).json();
+    const a=await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=us_aqi,pm2_5,pm10,nitrogen_dioxide,carbon_monoxide,sulphur_dioxide,ozone&timezone=Asia%2FTehran`)).json();
+    const c=w.current;
+    document.getElementById('temp').textContent=fa1(c.temperature_2m);
+    document.getElementById('feels').textContent=fa1(c.apparent_temperature)+'°';
+    document.getElementById('cond').textContent=WD[c.weather_code]||'—';
+    document.getElementById('hum').textContent=fa(c.relative_humidity_2m)+'٪';
+    document.getElementById('wind').textContent=fa1(c.wind_speed_10m)+' km/h';
+    document.getElementById('windDir').textContent='('+fa(c.wind_direction_10m)+'° )';
+    document.getElementById('gust').textContent=fa1(c.wind_gusts_10m)+' km/h';
+    document.getElementById('press').textContent=fa1(c.pressure_msl)+' hPa';
+    document.getElementById('sunrise').textContent=w.daily.sunrise[1].slice(11,16);
+    document.getElementById('sunset').textContent=w.daily.sunset[1].slice(11,16);
+    const now=new Date(c.time); const idx=w.hourly.time.findIndex(t=>new Date(t)>=now);
+    const temps=w.hourly.temperature_2m.slice(idx,idx+8);
+    const mn=Math.min(...temps)-2, mx=Math.max(...temps)+1;
+    document.getElementById('bars').innerHTML=temps.map(t=>`<div class="bar" style="height:${Math.max(8,(t-mn)/(mx-mn)*100)}%"><span>${fa1(t)}°</span></div>`).join('');
+    document.getElementById('hours').innerHTML=w.hourly.time.slice(idx,idx+8).map(t=>`<span>${fa(t.slice(11,13))}</span>`).join('');
+    const vis=w.hourly.visibility[idx]; if(vis!=null) document.getElementById('vis').textContent=fa(Math.round(vis/1000))+' km';
+    const s0=w.hourly.soil_temperature_0cm[idx], s6=w.hourly.soil_temperature_6cm[idx];
+    if(s0!=null) document.getElementById('soil0').textContent=fa1(s0)+'°';
+    if(s6!=null) document.getElementById('soil6').textContent=fa1(s6)+'°';
+    // ۹ تا ۱۵ دسامبر = ۱۸ تا ۲۴ آذر
+    renderDays(w.daily.time.map((t,i)=>{
+      const d=new Date(t+'T12:00:00');
+      const label=i===0?'امروز ۱۸ آذر':i===1?'فردا ۱۹ آذر':DAYS[d.getDay()]+' '+fa(17+i)+' آذر';
+      return {d:label,max:w.daily.temperature_2m_max[i],min:w.daily.temperature_2m_min[i],c:WD[w.daily.weather_code[i]]||''};
+    }));
+    if(a.current){
+      document.getElementById('aqi').textContent=fa(a.current.us_aqi);
+      document.getElementById('pm25').textContent=fa1(a.current.pm2_5)+' µg/m³';
+      document.getElementById('pm10').textContent=fa1(a.current.pm10)+' µg/m³';
+      document.getElementById('no2').textContent=fa1(a.current.nitrogen_dioxide)+' µg/m³';
+    }
+    document.getElementById('updated').textContent='به‌روز شده: '+new Date().toLocaleTimeString('fa-IR');
+  }catch(e){
+    document.getElementById('err').textContent='نتوانستم داده زنده بگیرم — مقادیر ذخیره‌شده امشب (۹ آذر، ساعت ۲۱) نمایش داده شده‌اند. اینترنت را چک کن و دوباره به‌روزرسانی بزن.';
+  }
+}
+document.getElementById('refreshBtn').addEventListener('click',load);
+load();
+setInterval(load,30*60*1000);
+</script>
+</body>
 </html>
